@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal de Pasajeros - Burzum Flights</title>
+    <link rel="stylesheet" href="css/variables.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <header class="aero-header">
+        <div class="brand-logo">
+            <i class="fa-solid fa-plane"></i>
+            <div class="brand-title">
+                <h1>BURZUM FLIGHTS</h1>
+                <span>Portal Exclusivo de Pasajeros & Reservas</span>
+            </div>
+        </div>
+        <div class="user-nav" id="auth-nav-area">
+            <!-- Dinámico por JS si hay sesión -->
+        </div>
+    </header>
+
+    <div class="container">
+        <!-- BUSCADOR DE VUELOS -->
+        <div class="aero-card" style="margin-bottom: 2rem;">
+            <div class="card-title"><span><i class="fa-solid fa-magnifying-glass"></i> Buscar Vuelos Disponibles</span></div>
+            <form id="search-form" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)) 120px; gap: 1rem; align-items: flex-end;">
+                <div class="form-group" style="margin: 0;">
+                    <label>Ciudad Origen</label>
+                    <input type="text" id="s-origin" placeholder="Ej: Madrid">
+                </div>
+                <div class="form-group" style="margin: 0;">
+                    <label>Ciudad Destino</label>
+                    <input type="text" id="s-destination" placeholder="Ej: Barcelona">
+                </div>
+                <div class="form-group" style="margin: 0;">
+                    <label>Fecha (Opcional)</label>
+                    <input type="date" id="s-date">
+                </div>
+                <button type="submit" class="btn" style="height: 42px; justify-content: center;"><i class="fa-solid fa-search"></i> Buscar</button>
+            </form>
+        </div>
+
+        <!-- RESULTADOS DE VUELOS -->
+        <h2 style="font-size: 1.2rem; margin-bottom: 1rem; color: var(--accent-light);"><i class="fa-solid fa-list"></i> Vuelos en Ruta</h2>
+        <div id="flights-results-grid" class="dashboard-grid"></div>
+    </div>
+
+    <!-- MODAL DE RESERVA -->
+    <div id="booking-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); justify-content: center; align-items: center; z-index: 1000;">
+        <div class="aero-card" style="max-width: 400px; width: 100%;">
+            <div class="card-title"><span>Reservar Asiento en Vuelo</span> <i class="fa-solid fa-xmark" style="cursor: pointer;" onclick="closeModal()"></i></div>
+            <p id="modal-flight-info" style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;"></p>
+            <form id="reserve-form">
+                <input type="hidden" id="modal-flight-id">
+                <div class="form-group">
+                    <label>Número de Asiento (Ej: 14A, 12B)</label>
+                    <input type="text" id="seat-number" required placeholder="Ej: 12A">
+                </div>
+                <button type="submit" class="btn" style="width: 100%; justify-content: center;">Confirmar Reserva y Validar Capacidad</button>
+            </form>
+        </div>
+    </div>
+
+    <footer class="aero-footer"><p>&copy; 2026 Burzum Flights. Pasión por volar con seguridad y excelencia.</p></footer>
+
+    <script src="js/api.js"></script>
+    <script>
+        const token = localStorage.getItem("burzum_token");
+        const role = localStorage.getItem("burzum_role");
+        const username = localStorage.getItem("burzum_username");
+
+        const navArea = document.getElementById("auth-nav-area");
+        if (token) {
+            navArea.innerHTML = `
+                <div class="user-badge"><i class="fa-solid fa-user"></i> ${username} (${role})</div>
+                <button onclick="logout()" class="btn btn-danger" style="padding: 0.4rem 0.8rem; font-size: 0.8rem;"><i class="fa-solid fa-power-off"></i> Salir</button>
+            `;
+        } else {
+            navArea.innerHTML = `
+                <a href="login.html" class="btn" style="padding: 0.4rem 1rem; font-size: 0.85rem; text-decoration: none;"><i class="fa-solid fa-right-to-bracket"></i> Iniciar Sesión / Registro</a>
+            `;
+        }
+
+        function logout() {
+            localStorage.clear();
+            window.location.reload();
+        }
+
+        async function loadFlights(query = "") {
+            try {
+                const flights = await apiRequest(`/flights${query}`);
+                const grid = document.getElementById("flights-results-grid");
+                
+                if (flights.length === 0) {
+                    grid.innerHTML = `<p style="color: var(--text-muted); grid-column: 1/-1;">No se encontraron vuelos activos con los criterios seleccionados.</p>`;
+                    return;
+                }
+
+                grid.innerHTML = flights.map(f => `
+                    <div class="aero-card">
+                        <div class="card-title">
+                            <span><code>${f.flight_number}</code></span>
+                            <span class="badge badge-${f.status.toLowerCase().replace('_','-')}">${f.status}</span>
+                        </div>
+                        <div style="margin: 1rem 0; font-size: 0.95rem;">
+                            <p style="margin-bottom: 0.5rem;"><i class="fa-solid fa-plane-departure" style="color: var(--accent-blue);"></i> <strong>Origen:</strong> ${f.origin_city}</p>
+                            <p style="margin-bottom: 0.5rem;"><i class="fa-solid fa-plane-arrival" style="color: var(--accent-cyan);"></i> <strong>Destino:</strong> ${f.destination_city}</p>
+                            <p style="font-size: 0.85rem; color: var(--text-muted);"><i class="fa-solid fa-clock"></i> Salida: ${f.departure_time}</p>
+                            <p style="font-size: 0.85rem; color: var(--text-muted);"><i class="fa-solid fa-jet-fighter"></i> Aeronave: ${f.aircraft_registration} (${f.aircraft_model})</p>
+                        </div>
+                        <button onclick="openModal(${f.id}, '${f.flight_number}', '${f.origin_city}', '${f.destination_city}')" class="btn" style="width: 100%; justify-content: center; margin-top: 0.5rem;">
+                            <i class="fa-solid fa-ticket"></i> Reservar Asiento
+                        </button>
+                    </div>
+                `).join("");
+            } catch (err) { console.error(err); }
+        }
+
+        document.getElementById("search-form").addEventListener("submit", (e) => {
+            e.preventDefault();
+            const origin = document.getElementById("s-origin").value;
+            const destination = document.getElementById("s-destination").value;
+            const date = document.getElementById("s-date").value;
+
+            let query = "?";
+            if (origin) query += `origin=${encodeURIComponent(origin)}&`;
+            if (destination) query += `destination=${encodeURIComponent(destination)}&`;
+            if (date) query += `date=${encodeURIComponent(date)}&`;
+
+            loadFlights(query);
+        });
+
+        function openModal(id, number, origin, dest) {
+            if (!token) {
+                alert("Debes iniciar sesión como cliente para reservar asientos en Burzum Flights.");
+                window.location.href = "login.html";
+                return;
+            }
+            document.getElementById("modal-flight-id").value = id;
+            document.getElementById("modal-flight-info").textContent = `Vuelo ${number}: ${origin} -> ${dest}`;
+            document.getElementById("booking-modal").style.display = "flex";
+        }
+
+        function closeModal() {
+            document.getElementById("booking-modal").style.display = "none";
+        }
+
+        document.getElementById("reserve-form").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const flight_id = parseInt(document.getElementById("modal-flight-id").value);
+            const seat_number = document.getElementById("seat-number").value;
+
+            try {
+                const res = await apiRequest("/reservations", {
+                    method: "POST",
+                    body: JSON.stringify({ flight_id, seat_number })
+                });
+                alert(`¡Reserva Exitosa!\nReferencia: ${res.booking_reference}\nAsiento: ${seat_number}`);
+                closeModal();
+                loadFlights();
+            } catch (err) {
+                alert("Error de Reserva / Capacidad: " + err.message);
+            }
+        });
+
+        loadFlights();
+    </script>
+</body>
+</html>

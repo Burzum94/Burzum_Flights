@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Acceso al Sistema - Burzum Flights</title>
+    <link rel="stylesheet" href="css/variables.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body style="justify-content: center; align-items: center;">
+
+    <div class="container" style="max-width: 450px; margin-top: auto; margin-bottom: auto;">
+        <div class="aero-card" style="text-align: center;">
+            <div style="margin-bottom: 1.5rem;">
+                <i class="fa-solid fa-plane-departure" style="font-size: 3.5rem; color: var(--accent-blue);"></i>
+                <h1 style="font-size: 1.8rem; margin-top: 0.5rem; font-weight: 800;">BURZUM FLIGHTS</h1>
+                <span style="color: var(--accent-light); font-size: 0.8rem; letter-spacing: 2px;">SISTEMA DE CONTROL AERONÁUTICO</span>
+            </div>
+
+            <div id="error-alert" style="display: none; background: rgba(231, 29, 54, 0.2); border: 1px solid var(--danger); color: var(--danger); padding: 0.75rem; border-radius: 8px; margin-bottom: 1rem; font-size: 0.85rem;"></div>
+
+            <form id="login-form">
+                <div class="form-group" style="text-align: left;">
+                    <label><i class="fa-solid fa-user"></i> Usuario / Empleado</label>
+                    <input type="text" id="username" required placeholder="Ej: admin_burzum o operador_1">
+                </div>
+                <div class="form-group" style="text-align: left;">
+                    <label><i class="fa-solid fa-lock"></i> Contraseña</label>
+                    <input type="password" id="password" required placeholder="••••••••">
+                </div>
+                <button type="submit" class="btn" style="width: 100%; justify-content: center; padding: 0.85rem; font-size: 1rem; margin-top: 1rem;">
+                    <i class="fa-solid fa-right-to-bracket"></i> Iniciar Sesión en Cabina
+                </button>
+            </form>
+
+            <div style="margin-top: 1.5rem; border-top: 1px solid var(--border-color); padding-top: 1rem;">
+                <p style="font-size: 0.85rem; color: var(--text-muted);">¿Eres pasajero frecuente?</p>
+                <a href="client_portal.html" style="color: var(--accent-blue); font-size: 0.9rem; font-weight: 700; text-decoration: none; display: inline-block; margin-top: 0.5rem;">
+                    <i class="fa-solid fa-ticket"></i> Acceder al Portal de Pasajeros y Vuelos
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <footer class="aero-footer">
+        <p>&copy; 2026 Burzum Flights. Todos los derechos reservados. Misión Aeronáutica Crítica.</p>
+    </footer>
+
+    <script src="js/api.js"></script>
+    <script>
+        document.getElementById("login-form").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const username = document.getElementById("username").value;
+            const password = document.getElementById("password").value;
+            const alertBox = document.getElementById("error-alert");
+
+            const formData = new URLSearchParams();
+            formData.append("username", username);
+            formData.append("password", password);
+
+            try {
+                const response = await fetch("http://localhost:8000/api/v1/auth/login", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                    body: formData
+                });
+
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.detail || "Credenciales inválidas");
+
+                localStorage.setItem("burzum_token", data.access_token);
+                localStorage.setItem("burzum_role", data.role);
+                localStorage.setItem("burzum_username", data.username);
+
+                if (data.role === "admin") {
+                    window.location.href = "admin_dashboard.html";
+                } else if (data.role === "operator") {
+                    window.location.href = "operator_dashboard.html";
+                } else {
+                    window.location.href = "client_portal.html";
+                }
+            } catch (err) {
+                alertBox.textContent = err.message;
+                alertBox.style.display = "block";
+            }
+        });
+    </script>
+</body>
+</html>

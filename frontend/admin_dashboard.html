@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel de Administrador - Burzum Flights</title>
+    <link rel="stylesheet" href="css/variables.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <header class="aero-header">
+        <div class="brand-logo">
+            <i class="fa-solid fa-plane-up"></i>
+            <div class="brand-title">
+                <h1>BURZUM FLIGHTS</h1>
+                <span>Panel de Administrador Principal</span>
+            </div>
+        </div>
+        <div class="user-nav">
+            <div class="user-badge">
+                <i class="fa-solid fa-user-shield"></i> <span id="user-display">Administrador</span>
+            </div>
+            <button onclick="logout()" class="btn btn-danger" style="padding: 0.5rem 1rem; font-size: 0.8rem;">
+                <i class="fa-solid fa-power-off"></i> Salir
+            </button>
+        </div>
+    </header>
+
+    <div class="container">
+        <!-- Pestañas de Navegación del Admin -->
+        <div style="display: flex; gap: 1rem; margin-bottom: 2rem; border-bottom: 1px solid var(--border-color); padding-bottom: 1rem;">
+            <button class="btn" onclick="switchTab('flights')"><i class="fa-solid fa-plane"></i> Programación de Vuelos</button>
+            <button class="btn" onclick="switchTab('aircrafts')" style="background: rgba(72,202,228,0.1); color: var(--accent-blue);"><i class="fa-solid fa-jet-fighter"></i> Gestión de Flota</button>
+            <button class="btn" onclick="switchTab('crews')" style="background: rgba(72,202,228,0.1); color: var(--accent-blue);"><i class="fa-solid fa-users-gear"></i> Tripulaciones</button>
+        </div>
+
+        <div id="alert-box" style="display: none; padding: 1rem; border-radius: 8px; margin-bottom: 1.5rem;"></div>
+
+        <!-- SECCIÓN VUELOS -->
+        <div id="tab-flights" class="admin-section">
+            <div class="aero-card">
+                <div class="card-title">
+                    <span><i class="fa-solid fa-calendar-days"></i> Programar Nuevo Vuelo (Validación de Reglas Aeronáuticas)</span>
+                </div>
+                <form id="flight-form" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
+                    <div class="form-group">
+                        <label>Número de Vuelo</label>
+                        <input type="text" id="f-number" required placeholder="Ej: BF-404">
+                    </div>
+                    <div class="form-group">
+                        <label>Ciudad Origen</label>
+                        <input type="text" id="f-origin" required placeholder="Ej: Madrid">
+                    </div>
+                    <div class="form-group">
+                        <label>Ciudad Destino</label>
+                        <input type="text" id="f-destination" required placeholder="Ej: Roma">
+                    </div>
+                    <div class="form-group">
+                        <label>Salida (ISO)</label>
+                        <input type="datetime-local" id="f-dep" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Llegada (ISO)</label>
+                        <input type="datetime-local" id="f-arr" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Aeronave Asignada</label>
+                        <select id="f-aircraft" required></select>
+                    </div>
+                    <div class="form-group" style="grid-column: 1 / -1;">
+                        <label>Seleccionar Tripulación (Requiere al menos 1 Piloto y 1 Copiloto)</label>
+                        <div id="crew-checkboxes" style="display: flex; flex-wrap: wrap; gap: 1rem; margin-top: 0.5rem;"></div>
+                    </div>
+                    <div style="grid-column: 1 / -1;">
+                        <button type="submit" class="btn"><i class="fa-solid fa-circle-plus"></i> Programar y Validar Invariantes</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Nº Vuelo</th>
+                            <th>Ruta</th>
+                            <th>Salida / Llegada</th>
+                            <th>Aeronave</th>
+                            <th>Estado</th>
+                        </tr>
+                    </thead>
+                    <tbody id="flights-table-body"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- SECCIÓN FLOTA -->
+        <div id="tab-aircrafts" class="admin-section" style="display: none;">
+            <div class="aero-card">
+                <div class="card-title"><span><i class="fa-solid fa-plus-circle"></i> Registrar Nueva Aeronave</span></div>
+                <form id="aircraft-form" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
+                    <div class="form-group">
+                        <label>Matrícula</label>
+                        <input type="text" id="ac-reg" required placeholder="Ej: BF-A320-05">
+                    </div>
+                    <div class="form-group">
+                        <label>Modelo</label>
+                        <input type="text" id="ac-model" required placeholder="Ej: Airbus A320">
+                    </div>
+                    <div class="form-group">
+                        <label>Capacidad Pasajeros</label>
+                        <input type="number" id="ac-cap" required min="10" value="150">
+                    </div>
+                    <div class="form-group">
+                        <label>Estado Inicial</label>
+                        <select id="ac-status">
+                            <option value="OPERATIVO">OPERATIVO</option>
+                            <option value="MANTENIMIENTO">MANTENIMIENTO</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Ciudad Actual</label>
+                        <input type="text" id="ac-city" required value="Madrid">
+                    </div>
+                    <div style="grid-column: 1 / -1;">
+                        <button type="submit" class="btn">Registrar Aeronave</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Matrícula</th>
+                            <th>Modelo</th>
+                            <th>Capacidad</th>
+                            <th>Estado</th>
+                            <th>Ciudad Actual</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="aircrafts-table-body"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- SECCIÓN TRIPULACIÓN -->
+        <div id="tab-crews" class="admin-section" style="display: none;">
+            <div class="aero-card">
+                <div class="card-title"><span><i class="fa-solid fa-user-plus"></i> Registrar Nuevo Tripulante</span></div>
+                <form id="crew-form" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
+                    <div class="form-group">
+                        <label>Código Empleado</label>
+                        <input type="text" id="cr-code" required placeholder="Ej: CREW-P05">
+                    </div>
+                    <div class="form-group">
+                        <label>Nombre Completo</label>
+                        <input type="text" id="cr-name" required placeholder="Ej: Capitán Maverick">
+                    </div>
+                    <div class="form-group">
+                        <label>Rango Aeronáutico</label>
+                        <select id="cr-rank">
+                            <option value="PILOTO">PILOTO</option>
+                            <option value="COPILOTO">COPILOTO</option>
+                            <option value="JEFE_CABINA">JEFE_CABINA</option>
+                            <option value="AUXILIAR">AUXILIAR</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Estado</label>
+                        <select id="cr-status">
+                            <option value="DISPONIBLE">DISPONIBLE</option>
+                            <option value="DESCANSO">DESCANSO</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Ciudad Base</label>
+                        <input type="text" id="cr-city" required value="Madrid">
+                    </div>
+                    <div style="grid-column: 1 / -1;">
+                        <button type="submit" class="btn">Registrar Tripulante</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Código</th>
+                            <th>Nombre</th>
+                            <th>Rango</th>
+                            <th>Estado</th>
+                            <th>Ubicación</th>
+                        </tr>
+                    </thead>
+                    <tbody id="crews-table-body"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <footer class="aero-footer"><p>&copy; 2026 Burzum Flights. Administración de Flota y Operaciones.</p></footer>
+
+    <script src="js/api.js"></script>
+    <script>
+        if (localStorage.getItem("burzum_role") !== "admin") {
+            window.location.href = "login.html";
+        }
+        document.getElementById("user-display").textContent = localStorage.getItem("burzum_username");
+
+        function logout() {
+            localStorage.clear();
+            window.location.href = "login.html";
+        }
+
+        function switchTab(tab) {
+            document.querySelectorAll(".admin-section").forEach(s => s.style.display = "none");
+            document.getElementById(`tab-${tab}`).style.display = "block";
+            if (tab === 'flights') loadFlightsData();
+            if (tab === 'aircrafts') loadAircraftsData();
+            if (tab === 'crews') loadCrewsData();
+        }
+
+        async function loadAircraftsData() {
+            try {
+                const aircrafts = await apiRequest("/aircrafts");
+                const tbody = document.getElementById("aircrafts-table-body");
+                tbody.innerHTML = aircrafts.map(ac => `
+                    <tr>
+                        <td><strong>${ac.registration}</strong></td>
+                        <td>${ac.model}</td>
+                        <td>${ac.capacity} pax</td>
+                        <td><span class="badge badge-${ac.status.toLowerCase()}">${ac.status}</span></td>
+                        <td>${ac.current_city}</td>
+                        <td>
+                            <button onclick="toggleMaintenance(${ac.id}, '${ac.status}')" class="btn" style="padding: 0.3rem 0.6rem; font-size: 0.75rem;">
+                                Cambiar Estado
+                            </button>
+                        </td>
+                    </tr>
+                `).join("");
+
+                // Llenar select de aeronaves en vuelos
+                const select = document.getElementById("f-aircraft");
+                select.innerHTML = aircrafts.map(ac => `<option value="${ac.id}">${ac.registration} - ${ac.model} (${ac.current_city}) [Cap: ${ac.capacity}]</option>`).join("");
+            } catch (err) { console.error(err); }
+        }
+
+        async function loadCrewsData() {
+            try {
+                const crews = await apiRequest("/crews");
+                document.getElementById("crews-table-body").innerHTML = crews.map(c => `
+                    <tr>
+                        <td><code>${c.employee_code}</code></td>
+                        <td>${c.full_name}</td>
+                        <td><strong>${c.rank}</strong></td>
+                        <td><span class="badge badge-${c.status.toLowerCase().replace('_','-')}">${c.status}</span></td>
+                        <td>${c.current_city}</td>
+                    </tr>
+                `).join("");
+
+                // Checkboxes para crear vuelo
+                const container = document.getElementById("crew-checkboxes");
+                container.innerHTML = crews.map(c => `
+                    <label style="background: rgba(255,255,255,0.03); padding: 0.5rem 1rem; border-radius: 6px; border: 1px solid var(--border-color); cursor: pointer;">
+                        <input type="checkbox" name="crew_member" value="${c.id}"> ${c.full_name} (${c.rank}) - [${c.current_city}]
+                    </label>
+                `).join("");
+            } catch (err) { console.error(err); }
+        }
+
+        async function loadFlightsData() {
+            try {
+                const flights = await apiRequest("/flights");
+                document.getElementById("flights-table-body").innerHTML = flights.map(f => `
+                    <tr>
+                        <td><code>${f.flight_number}</code></td>
+                        <td><strong>${f.origin_city}</strong> <i class="fa-solid fa-arrow-right"></i> <strong>${f.destination_city}</strong></td>
+                        <td>${f.departure_time}</td>
+                        <td>${f.aircraft_registration || 'Flota Asignada'}</td>
+                        <td><span class="badge badge-${f.status.toLowerCase().replace('_','-')}">${f.status}</span></td>
+                    </tr>
+                `).join("");
+            } catch (err) { console.error(err); }
+        }
+
+        async function toggleMaintenance(id, currentStatus) {
+            const newStatus = currentStatus === 'OPERATIVO' ? 'MANTENIMIENTO' : 'OPERATIVO';
+            try {
+                await apiRequest(`/aircrafts/${id}`, {
+                    method: 'PUT',
+                    body: JSON.stringify({ status: newStatus })
+                });
+                loadAircraftsData();
+            } catch (err) { alert(err.message); }
+        }
+
+        // Formularios Submit
+        document.getElementById("aircraft-form").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const data = {
+                registration: document.getElementById("ac-reg").value,
+                model: document.getElementById("ac-model").value,
+                capacity: parseInt(document.getElementById("ac-cap").value),
+                status: document.getElementById("ac-status").value,
+                current_city: document.getElementById("ac-city").value
+            };
+            try {
+                await apiRequest("/aircrafts", { method: "POST", body: JSON.stringify(data) });
+                alert("Aeronave registrada con éxito");
+                loadAircraftsData();
+                e.target.reset();
+            } catch (err) { alert(err.message); }
+        });
+
+        document.getElementById("crew-form").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const data = {
+                employee_code: document.getElementById("cr-code").value,
+                full_name: document.getElementById("cr-name").value,
+                rank: document.getElementById("cr-rank").value,
+                status: document.getElementById("cr-status").value,
+                current_city: document.getElementById("cr-city").value
+            };
+            try {
+                await apiRequest("/crews", { method: "POST", body: JSON.stringify(data) });
+                alert("Tripulante registrado con éxito");
+                loadCrewsData();
+                e.target.reset();
+            } catch (err) { alert(err.message); }
+        });
+
+        document.getElementById("flight-form").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const checkedCrews = Array.from(document.querySelectorAll('input[name="crew_member"]:checked')).map(el => parseInt(el.value));
+            
+            const data = {
+                flight_number: document.getElementById("f-number").value,
+                origin_city: document.getElementById("f-origin").value,
+                destination_city: document.getElementById("f-destination").value,
+                departure_time: document.getElementById("f-dep").value + ":00",
+                arrival_time: document.getElementById("f-arr").value + ":00",
+                aircraft_id: parseInt(document.getElementById("f-aircraft").value),
+                crew_ids: checkedCrews
+            };
+
+            try {
+                await apiRequest("/flights", { method: "POST", body: JSON.stringify(data) });
+                alert("Vuelo programado exitosamente respetando invariantes aeronáuticas.");
+                loadFlightsData();
+                e.target.reset();
+            } catch (err) { alert("Error de Invariante: " + err.message); }
+        });
+
+        // Inicializar carga
+        loadAircraftsData();
+        loadCrewsData();
+        loadFlightsData();
+    </script>
+</body>
+</html>

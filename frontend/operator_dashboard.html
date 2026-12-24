@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel de Operador - Burzum Flights</title>
+    <link rel="stylesheet" href="css/variables.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <header class="aero-header">
+        <div class="brand-logo">
+            <i class="fa-solid fa-tower-broadcast"></i>
+            <div class="brand-title">
+                <h1>BURZUM FLIGHTS</h1>
+                <span>Panel de Operaciones en Tiempo Real (Torre de Control)</span>
+            </div>
+        </div>
+        <div class="user-nav">
+            <div class="user-badge">
+                <i class="fa-solid fa-headset"></i> <span id="operator-display">Operador</span>
+            </div>
+            <button onclick="logout()" class="btn btn-danger" style="padding: 0.5rem 1rem; font-size: 0.8rem;">
+                <i class="fa-solid fa-power-off"></i> Salir
+            </button>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="dashboard-grid">
+            <div class="aero-card">
+                <div class="card-title"><span><i class="fa-solid fa-plane-circle-check"></i> Ciclo de Vida de Vuelos</span></div>
+                <p style="font-size: 0.85rem; color: var(--text-muted);">Actualice el estado de los vuelos activos. Al marcar como <strong>ATERRIZADO</strong>, la ubicación de la aeronave y tripulación se actualiza atómicamente al destino.</p>
+            </div>
+        </div>
+
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Nº Vuelo</th>
+                        <th>Ruta (Origen -> Destino)</th>
+                        <th>Aeronave</th>
+                        <th>Estado Actual</th>
+                        <th>Acción de Ciclo de Operación</th>
+                    </tr>
+                </thead>
+                <tbody id="operator-flights-body"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <footer class="aero-footer"><p>&copy; 2026 Burzum Flights. Control de Operaciones Aéreas.</p></footer>
+
+    <script src="js/api.js"></script>
+    <script>
+        const role = localStorage.getItem("burzum_role");
+        if (role !== "admin" && role !== "operator") {
+            window.location.href = "login.html";
+        }
+        document.getElementById("operator-display").textContent = localStorage.getItem("burzum_username");
+
+        function logout() {
+            localStorage.clear();
+            window.location.href = "login.html";
+        }
+
+        async function loadOperatorFlights() {
+            try {
+                const flights = await apiRequest("/flights");
+                document.getElementById("operator-flights-body").innerHTML = flights.map(f => `
+                    <tr>
+                        <td><code>${f.flight_number}</code></td>
+                        <td><strong>${f.origin_city}</strong> <i class="fa-solid fa-arrow-right"></i> <strong>${f.destination_city}</strong></td>
+                        <td>${f.aircraft_registration || 'N/A'}</td>
+                        <td><span class="badge badge-${f.status.toLowerCase().replace('_','-')}">${f.status}</span></td>
+                        <td>
+                            <select onchange="updateFlightStatus(${f.id}, this.value)" style="padding: 0.4rem; font-size: 0.8rem;">
+                                <option value="" disabled selected>Cambiar estado...</option>
+                                <option value="PROGRAMADO">PROGRAMADO</option>
+                                <option value="ABORDAJE">ABORDAJE</option>
+                                <option value="EN_VUELO">EN_VUELO</option>
+                                <option value="ATERRIZADO">ATERRIZADO (Atómico)</option>
+                                <option value="RETRASADO">RETRASADO</option>
+                                <option value="CANCELADO">CANCELADO</option>
+                            </select>
+                        </td>
+                    </tr>
+                `).join("");
+            } catch (err) { console.error(err); }
+        }
+
+        async function updateFlightStatus(flightId, newStatus) {
+            if (!newStatus) return;
+            try {
+                await apiRequest(`/flights/${flightId}/status`, {
+                    method: "PUT",
+                    body: JSON.stringify({ status: newStatus })
+                });
+                alert(`Vuelo actualizado a ${newStatus} con éxito.`);
+                loadOperatorFlights();
+            } catch (err) {
+                alert("Error: " + err.message);
+                loadOperatorFlights();
+            }
+        }
+
+        loadOperatorFlights();
+    </script>
+</body>
+</html>
