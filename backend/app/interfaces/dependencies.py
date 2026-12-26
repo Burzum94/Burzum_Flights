@@ -35,3 +35,5 @@ def require_role(allowed_roles: list):
             )
         return current_user
     return role_dependency
+
+"""CREADO POR: BURZUM // Correo: lizcanogonzalo2010@gmail.com"""

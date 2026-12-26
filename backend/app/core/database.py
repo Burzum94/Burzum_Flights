@@ -143,3 +143,5 @@ def init_db():
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_aircrafts_status ON aircrafts(status, current_city);")
         cursor.execute("CREATE INDEX IF NOT EXISTS idx_crews_status ON crews(status, current_city);")
 
+"""CREADO POR: BURZUM // Correo: lizcanogonzalo2010@gmail.com"""
+

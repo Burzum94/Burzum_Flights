@@ -31,3 +31,5 @@ def decode_access_token(token: str) -> Optional[dict]:
     except Exception:
         return None
 
+"""CREADO POR: BURZUM // Correo: lizcanogonzalo2010@gmail.com"""
+

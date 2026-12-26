@@ -53,3 +53,5 @@ def get_my_reservations(current_user: dict = Depends(get_current_user)):
     all_res = reservation_repo.get_all()
     user_res = [r for r in all_res if r["client_id"] == current_user["id"]]
     return user_res
+
+"""CREADO POR: BURZUM // Correo: lizcanogonzalo2010@gmail.com"""

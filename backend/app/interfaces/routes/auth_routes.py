@@ -59,3 +59,5 @@ def get_me(current_user: dict = Depends(get_current_user)):
 @router.get("/users", dependencies=[Depends(require_role(["admin"]))])
 def list_users():
     return user_repo.get_all()
+
+"""CREADO POR: BURZUM // Correo: lizcanogonzalo2010@gmail.com"""

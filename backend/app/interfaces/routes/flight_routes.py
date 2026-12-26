@@ -88,3 +88,5 @@ def update_flight_status(id: int, status_in: FlightStatusUpdate):
         raise HTTPException(status_code=400, detail="No se pudo actualizar el estado del vuelo")
     
     return {"message": f"Estado del vuelo actualizado a {status_in.status} con éxito. Ubicaciones actualizadas atómicamente si aterriza."}
+
+"""CREADO POR: BURZUM // Correo: lizcanogonzalo2010@gmail.com"""

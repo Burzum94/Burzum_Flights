@@ -12,12 +12,21 @@ def get_aircrafts():
 
 @router.post("", status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_role(["admin"]))])
 def create_aircraft(aircraft: AircraftCreate):
-    existing = aircraft_repo.get_by_registration(aircraft.registration)
-    if existing:
-        raise HTTPException(status_code=400, detail="Ya existe una aeronave con esta matrícula")
+    reg = aircraft.registration.upper()
+    if not reg.startswith("HK"):
+        raise HTTPException(
+            status_code=400,
+            detail="Validación RAC: Las aeronaves comerciales colombianas deben poseer matrícula que inicie con 'HK'."
+        )
     
-    aircraft_id = aircraft_repo.create(aircraft.dict())
-    return {"message": "Aeronave registrada exitosamente en Burzum Flights", "id": aircraft_id}
+    existing = aircraft_repo.get_by_registration(reg)
+    if existing:
+        raise HTTPException(status_code=400, detail="Ya existe una aeronave con esta matrícula HK")
+    
+    data = aircraft.dict()
+    data["registration"] = reg
+    aircraft_id = aircraft_repo.create(data)
+    return {"message": "Aeronave registrada con éxito", "id": aircraft_id}
 
 @router.put("/{id}", dependencies=[Depends(require_role(["admin", "operator"]))])
 def update_aircraft(id: int, aircraft_in: AircraftUpdate):
@@ -39,3 +48,5 @@ def delete_aircraft(id: int):
     if not success:
         raise HTTPException(status_code=400, detail="No se pudo eliminar la aeronave (puede tener vuelos asociados)")
     return {"message": "Aeronave eliminada correctamente"}
+
+"""CREADO POR: BURZUM // Correo: lizcanogonzalo2010@gmail.com"""

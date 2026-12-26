@@ -62,3 +62,5 @@ class FlightStatusUpdate(BaseModel):
 class ReservationCreate(BaseModel):
     flight_id: int
     seat_number: str
+
+"""CREADO POR: BURZUM // Correo: lizcanogonzalo2010@gmail.com"""

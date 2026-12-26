@@ -290,3 +290,5 @@ class SQLiteReservationRepository:
             cursor.execute("DELETE FROM reservations WHERE id = ?", (id,))
             return cursor.rowcount > 0
 
+"""CREADO POR: BURZUM // Correo: lizcanogonzalo2010@gmail.com"""
+

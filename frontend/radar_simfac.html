@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Radar 2D & Meteorología SIMFAC - Burzum Flights</title>
+    <link rel="stylesheet" href="css/variables.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        #map { height: 500px; width: 100%; border-radius: 12px; border: 1px solid var(--border-color); margin-bottom: 1.5rem; z-index: 1; }
+        .metar-card { background: var(--bg-card); padding: 1.2rem; border-radius: 10px; border: 1px solid var(--border-color); margin-bottom: 1rem; }
+    </style>
+</head>
+<body>
+    <header class="aero-header">
+        <div class="brand-logo">
+            <i class="fa-solid fa-satellite-dish"></i>
+            <div class="brand-title">
+                <h1>BURZUM FLIGHTS</h1>
+                <span>Centro de Control: Radar 2D & SIMFAC Meteorología Colombia</span>
+            </div>
+        </div>
+        <div class="user-nav">
+            <a href="admin_dashboard.html" class="btn" style="padding: 0.4rem 0.8rem; font-size: 0.8rem; text-decoration: none;"><i class="fa-solid fa-arrow-left"></i> Volver al Panel</a>
+        </div>
+    </header>
+
+    <div class="container">
+        <!-- SECCIÓN METEOROLOGÍA SIMFAC -->
+        <div class="aero-card" style="margin-bottom: 2rem;">
+            <div class="card-title"><span><i class="fa-solid fa-cloud-sun-rain"></i> SIMFAC / METAR / TAF - Espacio Aéreo Colombiano</span></div>
+            <div style="display: flex; gap: 1rem; align-items: center; margin-bottom: 1rem;">
+                <select id="airport-select" style="padding: 0.6rem; border-radius: 6px; background: var(--bg-main); color: var(--text-main); border: 1px solid var(--border-color); flex: 1;">
+                    <option value="SKBO">Bogotá (SKBO) - El Dorado</option>
+                    <option value="SKRG">Medellín / Rionegro (SKRG) - José María Córdova</option>
+                    <option value="SKCL">Cali (SKCL) - Alfonso Bonilla Aragón</option>
+                    <option value="SKBQ">Barranquilla (SKBQ) - Ernesto Cortissoz</option>
+                    <option value="SKCG">Cartagena (SKCG) - Rafael Núñez</option>
+                    <option value="SKSM">Santa Marta (SKSM) - Simón Bolívar</option>
+                    <option value="SKSP">San Andrés (SKSP) - Gustavo Rojas Pinilla</option>
+                    <option value="SKBG">Bucaramanga (SKBG) - Palonegro</option>
+                    <option value="SKPE">Pereira (SKPE) - Matecaña</option>
+                    <option value="SKCC">Cúcuta (SKCC) - Camilo Daza</option>
+                </select>
+                <button onclick="fetchMetar()" class="btn"><i class="fa-solid fa-rotate"></i> Consultar Reporte SIMFAC</button>
+            </div>
+            <div id="metar-result" class="metar-card" style="display: none;">
+                <h3 id="metar-title" style="color: var(--accent-cyan); margin-bottom: 0.5rem;"></h3>
+                <p id="metar-raw" style="font-family: monospace; background: rgba(0,0,0,0.3); padding: 0.5rem; border-radius: 4px; margin-bottom: 0.5rem;"></p>
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 1rem; font-size: 0.9rem;">
+                    <p><strong>METAR:</strong> <span id="m-metar"></span></p>
+                    <p><strong>TAF:</strong> <span id="m-taf"></span></p>
+                    <p><strong>Estado:</strong> <span id="m-status"></span></p>
+                    <p><strong>Actualización:</strong> <span id="m-time"></span></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- RADAR 2D DE VUELOS -->
+        <div class="aero-card">
+            <div class="card-title"><span><i class="fa-solid fa-plane-up"></i> Burzum Radar 2D (Flota Activa en Colombia)</span></div>
+            <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">Actualización en tiempo real vía telemetría cada 2 segundos sobre el espacio aéreo nacional.</p>
+            <div id="map"></div>
+        </div>
+    </div>
+
+    <footer class="aero-footer"><p>&copy; 2026 Burzum Flights. Radar & SIMFAC Operations.</p></footer>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="js/api.js"></script>
+    <script>
+        // Inicializar Mapa centrado en Colombia
+        const map = L.map('map').setView([4.5709, -74.2973], 6);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 18,
+            attribution: '&copy; OpenStreetMap contributors | Burzum Radar'
+        }).addTo(map);
+
+        let planeMarkers = [];
+
+        async function fetchMetar() {
+            const icao = document.getElementById("airport-select").value;
+            try {
+                const data = await apiRequest(`/metar/${icao}`);
+                document.getElementById("metar-result").style.display = "block";
+                document.getElementById("metar-title").textContent = `${data.airport_name} (${data.icao}) - ${data.city}`;
+                document.getElementById("metar-raw").textContent = data.METAR;
+                document.getElementById("m-metar").textContent = data.METAR;
+                document.getElementById("m-taf").textContent = data.TAF;
+                const badge = document.getElementById("m-status");
+                badge.textContent = data.status;
+                badge.style.color = data.status === "VFR" ? "#48cae4" : "#ffb703";
+                document.getElementById("m-time").textContent = data.timestamp;
+            } catch (err) {
+                alert("Error al consultar SIMFAC: " + err.message);
+            }
+        }
+
+        async function updateRadar() {
+            try {
+                const flights = await apiRequest("/radar/flights");
+                
+                // Limpiar marcadores anteriores
+                planeMarkers.forEach(m => map.removeLayer(m));
+                planeMarkers = [];
+
+                flights.forEach(f => {
+                    const iconColor = f.status === "EN_VUELO" ? "#48cae4" : "#90e0ef";
+                    const planeIcon = L.divIcon({
+                        className: 'custom-plane-icon',
+                        html: `<div style="background: ${iconColor}; color: #03045e; padding: 6px 10px; border-radius: 50%; font-weight: bold; font-size: 12px; box-shadow: 0 0 12px rgba(72,202,228,0.9); text-align: center; display: flex; align-items: center; justify-content: center;"><i class="fa-solid fa-plane" style="transform: rotate(${f.heading}deg);"></i></div>`,
+                        iconSize: [36, 36],
+                        iconAnchor: [18, 18]
+                    });
+
+                    const marker = L.marker([f.lat, f.lon], { icon: planeIcon }).addTo(map);
+                    marker.bindPopup(`
+                        <div style="color: #000; font-size: 0.9rem; line-height: 1.4;">
+                            <strong>Vuelo:</strong> ${f.flight_number}<br>
+                            <strong>Ruta:</strong> ${f.origin} ➔ ${f.destination}<br>
+                            <strong>Aeronave:</strong> ${f.aircraft_registration} (${f.aircraft_model})<br>
+                            <strong>Altitud:</strong> ${f.altitude} FT<br>
+                            <strong>Velocidad:</strong> ${f.speed_knots} KTS<br>
+                            <strong>Estado:</strong> ${f.status}
+                        </div>
+                    `);
+                    planeMarkers.push(marker);
+                });
+            } catch (err) {
+                console.error("Error actualizando radar:", err);
+            }
+        }
+
+        // Cargar inicial y refrescar cada 2 segundos
+        fetchMetar();
+        updateRadar();
+        setInterval(updateRadar, 2000);
+    </script>
+</body>
+</html>

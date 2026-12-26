@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
 from app.core.database import init_db
 from app.infrastructure.seed import seed_database
-from app.interfaces.routes import auth_routes, aircraft_routes, crew_routes, flight_routes, portal_routes
+from app.interfaces.routes import auth_routes, aircraft_routes, crew_routes, flight_routes, portal_routes, enterprise_routes
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
@@ -32,6 +32,7 @@ app.include_router(aircraft_routes.router, prefix=settings.API_V1_STR)
 app.include_router(crew_routes.router, prefix=settings.API_V1_STR)
 app.include_router(flight_routes.router, prefix=settings.API_V1_STR)
 app.include_router(portal_routes.router, prefix=settings.API_V1_STR)
+app.include_router(enterprise_routes.router, prefix=settings.API_V1_STR)
 
 @app.get("/")
 def root():
@@ -45,4 +46,6 @@ def root():
 @app.get("/health")
 def health_check():
     return {"status": "healthy", "airline": "Burzum Flights"}
+
+"""CREADO POR: BURZUM // Correo: lizcanogonzalo2010@gmail.com"""
 

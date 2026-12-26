@@ -37,3 +37,5 @@ def delete_crew(id: int):
     
     crew_repo.delete(id)
     return {"message": "Tripulante eliminado correctamente"}
+
+"""CREADO POR: BURZUM // Correo: lizcanogonzalo2010@gmail.com"""

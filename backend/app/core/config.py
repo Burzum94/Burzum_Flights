@@ -14,3 +14,5 @@ class Settings(BaseSettings):
         case_sensitive = True
 
 settings = Settings()
+
+"""CREADO POR: BURZUM // Correo: lizcanogonzalo2010@gmail.com"""
